@@ -57,7 +57,7 @@ To give grip I would also recommend sticking some rubber padding on the bottom s
 
 
 ### Schematic
-<img width="1028" height="599" alt="Screenshot 2026-12-01 221209" src="https://github.com/user-attachments/assets/565a2f12-b8b3-410e-915e-fccc523032d8" />
+<img width="1028" height="599" alt="Schematic photo" src="https://github.com/user-attachments/assets/565a2f12-b8b3-410e-915e-fccc523032d8" />
 * I bought the incorrect size pot so only 1 fits on the pcb. That's why the sliding pot is removed as seen above, and only one is used in the arduino code. (The spot intended for RV2 went to Switch 4 > the rotary encoder button)
 <br>
 * I had planned on potentially adding a PISO shift register for more switches, but decided against it. That is why it is removed in the above
