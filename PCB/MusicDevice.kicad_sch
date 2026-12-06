@@ -3034,6 +3034,16 @@
 	)
 	(wire
 		(pts
+			(xy 234.95 97.79) (xy 245.11 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4a20f7db-7899-4252-b836-47616ef71d71")
+	)
+	(wire
+		(pts
 			(xy 62.23 72.39) (xy 76.2 72.39)
 		)
 		(stroke
@@ -3041,6 +3051,16 @@
 			(type default)
 		)
 		(uuid "4bdbab42-35c8-457e-80b0-6a19db45e4de")
+	)
+	(wire
+		(pts
+			(xy 182.88 128.27) (xy 209.55 128.27)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4c3aba60-0241-46f4-b4a7-a5c45ca73428")
 	)
 	(wire
 		(pts
@@ -3364,6 +3384,16 @@
 	)
 	(wire
 		(pts
+			(xy 182.88 123.19) (xy 209.55 123.19)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "bc0e7c28-5a5b-4dc1-a806-ccfa36ffea76")
+	)
+	(wire
+		(pts
 			(xy 227.33 29.21) (xy 238.76 29.21)
 		)
 		(stroke
@@ -3632,6 +3662,16 @@
 		)
 		(uuid "0d9aa8b5-9e1b-4b53-b4db-7a56927efe07")
 	)
+	(label "PISO_PL"
+		(at 46.99 62.23 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "0eb54163-12b7-4254-a9ca-27ed6a63cfc5")
+	)
 	(label "TOUCH1"
 		(at 171.45 60.96 0)
 		(effects
@@ -3742,6 +3782,16 @@
 		)
 		(uuid "4e001796-4df8-413f-82df-6e39aa68c6fb")
 	)
+	(label "SLIDE2"
+		(at 46.99 77.47 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "5b9551e0-68df-4a58-a5de-ab5ea99c28e2")
+	)
 	(label "TOUCH5"
 		(at 124.46 69.85 180)
 		(effects
@@ -3751,6 +3801,16 @@
 			(justify right bottom)
 		)
 		(uuid "5c0b9345-27ea-483c-8065-bd27e83efda3")
+	)
+	(label "PISO_Q7"
+		(at 137.16 62.23 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "601e93a7-097d-4aa3-9ba0-bdbaa6efa241")
 	)
 	(label "TOUCH7"
 		(at 171.45 76.2 0)
@@ -3781,6 +3841,16 @@
 			(justify left bottom)
 		)
 		(uuid "699152ca-7854-4af8-904e-e4d7fd53b153")
+	)
+	(label "PISO_CP"
+		(at 46.99 64.77 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "721cc5d5-5cd2-4e1d-a5b1-e8ed99fac38b")
 	)
 	(label "LED"
 		(at 64.77 118.11 0)

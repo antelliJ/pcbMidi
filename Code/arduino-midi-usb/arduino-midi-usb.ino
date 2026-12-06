@@ -1,19 +1,51 @@
-#include <Arduino.h.
+// if using gpio 4 as button, replacing RV2 functionality
+#ifndef USE_GPIO4_BTN
+#define USE_GPIO4_BTN 1
+#endif
+
+#include <Arduino.h>
 #include "USB.h"
-#include "USBMIDI.h"  // 
+#include "USBMIDI.h"
 
-USBMIDI MIDI("Music Device")
 
-  enum ActionType : uint8_t {
-    ACTION_NOTE,           // send note
-    ACTION_CC_MOMENTARY,   // send a cc value
-    ACTION_PROGRAM_CHANGE  // cycle through program
-  };
+// #include <FastLED.h>
+// #define NUM_LEDS 3
+// CRGB leds[NUM_LEDS];
+
+#include <Adafruit_NeoPixel.h>
+
+// Native USB-MIDI device for the Waveshare ESP32-S3-Zero.
+USBMIDI MIDI("Music Device");
+
+// SK6812MINI-E status LEDs: RGB, 800 kHz, daisy-chained on GPIO5.
+constexpr uint8_t LED_DATA_PIN = 5;
+constexpr uint8_t LED_COUNT = 3;
+constexpr uint8_t LED_BRIGHTNESS = 28;  // Keep current draw modest.
+Adafruit_NeoPixel statusLeds(LED_COUNT, LED_DATA_PIN, NEO_GRB + NEO_KHZ800);
+
+// LED 0 = any switch button pressed; LED 1 = any touch pad held;
+// LED 2 = brief activity flash from encoder or potentiometer movement.
+uint32_t lastControlActivityMs = 0;
+uint32_t lastLedRefreshMs = 0;
+constexpr uint32_t LED_ACTIVITY_HOLD_MS = 120;
+constexpr uint32_t LED_REFRESH_INTERVAL_MS = 10;
+
+// -----------------------------------------------------------------------------
+// MIDI ACTIONS
+// Change the entries in shiftButtons[] and touchInputs[] to remap buttons.
+// MIDI channels are 1-16; note/CC/program numbers and values are 0-127.
+// -----------------------------------------------------------------------------
+enum ActionType : uint8_t {
+  ACTION_NOTE,             // Note On while held; Note Off when released
+  ACTION_CC_MOMENTARY,     // CC value while held; zero on release
+  ACTION_PROGRAM_CHANGE,    // Program Change when pressed; nothing on release
+  ACTION_CC_TOGGLE
+};
 
 struct MidiAction {
   ActionType type;
-  uint8_t number;   // note, cc, or program num
-  uint8_t value;    // note velocity or the cc value
+  uint8_t number;   // Note number, CC number, or program number
+  uint8_t value;    // Note velocity or pressed CC value
   uint8_t channel;  // 1-16
 };
 
@@ -22,38 +54,64 @@ void actionPressed(const MidiAction &action) {
     case ACTION_NOTE:
       MIDI.noteOn(action.number, action.value, action.channel);
       break;
+
     case ACTION_CC_MOMENTARY:
       MIDI.controlChange(action.number, action.value, action.channel);
       break;
+
     case ACTION_PROGRAM_CHANGE:
       MIDI.programChange(action.number, action.channel);
+      break;
+    case ACTION_CC_TOGGLE:
+      // Handled in switch scanner
       break;
   }
 }
 
 void actionReleased(const MidiAction &action) {
-  switch(action.type) {
+  switch (action.type) {
     case ACTION_NOTE:
       MIDI.noteOff(action.number, 0, action.channel);
       break;
-    case: ACTION_CC_MOMENTARY:
+
+    case ACTION_CC_MOMENTARY:
       MIDI.controlChange(action.number, 0, action.channel);
       break;
+
     case ACTION_PROGRAM_CHANGE:
+      // Program Change is an instantaneous event, so there is no release.
       break;
   }
 }
 
-// switch connected to pullup resistor
-struct DigitalButton {
-  uint8_t pin;
-  MidiAction action;
-  bool rawPressed = false;
-  bool stablePressed = false;
-  uint32_t lastRawChange = 0;
+// -----------------------------------------------------------------------------
+// Switch Buttons
+// The 3 mechanical switches + rotary encoder button
+// -----------------------------------------------------------------------------
+
+constexpr uint8_t SWITCH_COUNT = 4;
+struct SwitchButton {
+    uint8_t pin;
+    MidiAction action;
 };
 
-constexpr uint32_t BUTTON_DEBOUNCE_MS = 25;
+SwitchButton switchButtons[SWITCH_COUNT] = {
+    {43, {ACTION_NOTE,        60, 100, 1}},   // Switch 1 - GPIO 43 - TX
+    {44, {ACTION_PROGRAM_CHANGE, 5, 0, 1}}    // Switch 2 - GPIO 44 - RX 
+    {6,  {ACTION_CC_TOGGLE,   81, 127, 1}},   // Switch 3 - GPIO 6
+
+    #if USE_GPIO4_BTN
+    {4,  {ACTION_CC_MOMENTARY, 80, 127, 1}},  // Switch 4 - GPIO 4 - Rotary Encoder Button 
+    // ^ Replaces RV2
+    #endif
+};
+
+bool switchStates[SWITCH_COUNT] = {};
+bool switchToggleStates[SWITCH_COUNT] = {};
+bool switchRawStates[SWITCH_COUNT] = {};
+
+uint32_t switchDebounceTimes[SWITCH_COUNT] = {};
+constexpr uint32_t SWITCH_DEBOUNCE_MS = 25;
 
 // Rotary encoder: A and B are grounded by the encoder contacts.
 constexpr uint8_t ENCODER_A_PIN = 1;
@@ -61,13 +119,14 @@ constexpr uint8_t ENCODER_B_PIN = 2;
 constexpr uint8_t ENCODER_CC = 20;
 constexpr uint8_t ENCODER_CHANNEL = 1;
 constexpr int8_t ENCODER_DIRECTION = 1;       // Change to -1 to reverse direction
-constexpr int8_t ENCODER_EDGES_PER_STEP = 4;  // Set to 2 if your encoder has 2 edges/detent 
+constexpr int8_t ENCODER_EDGES_PER_STEP = 4;  // Set to 2 if your encoder has 2 edges/detent
 
 uint8_t encoderPreviousState = 0;
 int8_t encoderAccumulator = 0;
-int16_t encoderValue = 64; // init absolute CC value (0-127)
+int16_t encoderValue = 64;                    // Initial absolute CC value (0-127)
 
-// there's a potentiometer on pin 3
+// Potentiometers: RV1 is fitted on GPIO3. GPIO4 (RV2) is not fitted and is
+// intentionally not initialized/read, so it can be used the encoder button
 struct PotInput {
   uint8_t pin;
   uint8_t cc;
@@ -78,14 +137,20 @@ struct PotInput {
 };
 
 PotInput potInputs[] = {
-  {3, 21, 1},  // RV1 / SLIDE1 -> CC 21
+  {3, 22, 1},   // RV1 / SLIDE1 -> CC 22; GPIO4 remains available for RV2 later
+
+  // If we are able to use Gpio4 for RV2
+  #if !USE_GPIO4_BTN
+  {4, 23, 1}
+  #endif
 };
 
 constexpr uint32_t POT_UPDATE_INTERVAL_MS = 10;
-constexpr int POT_SEND_DELTA = 2 // must get past this change to register
+constexpr int POT_SEND_DELTA = 2;  // Ignore tiny ADC fluctuations
 uint32_t lastPotUpdate = 0;
 
-// capacitive touch from gpio 13-7
+// Capacitive touch electrodes on connector J1.
+// J1 TOUCH1 ... TOUCH7 map to GPIO13, GPIO12, ... GPIO7 respectively.
 struct TouchButton {
   uint8_t pin;
   MidiAction action;
@@ -96,104 +161,119 @@ struct TouchButton {
 };
 
 TouchButton touchInputs[] = {
-  {13, {ACTION_NOTE, 65, 100, 1}},
-  {12, {ACTION_NOTE, 66, 100, 1}},
-  {11, {ACTION_NOTE, 67, 100, 1}},
-  {10, {ACTION_NOTE, 68, 100, 1}},
-  {9, {ACTION_NOTE, 69, 100, 1}},
-  {8, {ACTION_NOTE, 70, 100, 1}},
-  {7, {ACTION_NOTE, 71, 100, 1}},
+  {13, {ACTION_NOTE, 65, 100, 1}},  // J1 TOUCH1
+  {12, {ACTION_NOTE, 66, 100, 1}},  // J1 TOUCH2
+  {11, {ACTION_NOTE, 67, 100, 1}},  // J1 TOUCH3
+  {10, {ACTION_NOTE, 68, 100, 1}},  // J1 TOUCH4
+  { 9, {ACTION_NOTE, 69, 100, 1}},  // J1 TOUCH5
+  { 8, {ACTION_NOTE, 70, 100, 1}},  // J1 TOUCH6
+  { 7, {ACTION_NOTE, 71, 100, 1}}   // J1 TOUCH7
 };
 
 constexpr uint8_t TOUCH_ON_DELTA_PERCENT = 10;
 constexpr uint8_t TOUCH_OFF_DELTA_PERCENT = 5;
-constexpr uint32_t TOUCH_MIN_DELTA = 250;
+constexpr uint32_t TOUCH_MIN_DELTA = 250;  // Tune if your touch pads are too sensitive/not sensitive enough
 constexpr uint32_t TOUCH_DEBOUNCE_MS = 35;
 constexpr uint8_t TOUCH_CALIBRATION_SAMPLES = 48;
 
-
-
-// INITS FOR INPUTS
-void initializeButtons(){
-  for (size_t i=0; i < sizeof(buttonInputs) / sizeof(buttonInputs[0]); ++i) {
-    pinMode(buttonInputs[i].pin, INPUT_PULLUP);
-    bool pressed = (digitalRead(buttonInputs[i].pin) == LOW);
-    buttonInputs[i].rawPressed = pressed;
-    buttonInputs[i].stablePressed = pressed;
-    buttonInputs[i].lastRawChange = millis();
-  }
-}
-
+// -----------------------------------------------------------------------------
+// INPUT INITIALIZATION
+// -----------------------------------------------------------------------------
 void initializeEncoder() {
-    pinMode(ENCODER_A_PIN, INPUT_PULLUP);
+  pinMode(ENCODER_A_PIN, INPUT_PULLUP);
   pinMode(ENCODER_B_PIN, INPUT_PULLUP);
   encoderPreviousState = (digitalRead(ENCODER_A_PIN) << 1) |
                          digitalRead(ENCODER_B_PIN);
 }
 
-initializePots() {
+void initializePots() {
   analogReadResolution(12);
 
-  for (size_t i=0; i < sizeof(potInputs)/sizeof(potInputs[0]); ++i) {
+  for (size_t i = 0; i < sizeof(potInputs) / sizeof(potInputs[0]); ++i) {
+    // The pot wipers can swing from GND to 3.3 V.
+    // pinMode(potInputs[i].pin, INPUT);
     analogSetPinAttenuation(potInputs[i].pin, ADC_11db);
     potInputs[i].filtered = analogRead(potInputs[i].pin);
     potInputs[i].initialized = true;
   }
 }
 
+void initializeSwitches() {
+  for (uint8_t i = 0; i < SWITCH_COUNT; i++) {
+    pinMode(switchButtons[i].pin, INPUT_PULLUP);
+
+    switchStates[i] = (digitalRead(switchButtons[i].pin) == LOW);
+    switchDebounceTimes[i] = millis();
+  }
+}
+
 void calibrateTouchInputs() {
-  // assuming nothing is touching initially
+  // Keep fingers off the touch pads while the controller starts up.
   uint64_t totals[sizeof(touchInputs) / sizeof(touchInputs[0])] = {};
 
   for (uint8_t sample = 0; sample < TOUCH_CALIBRATION_SAMPLES; ++sample) {
-    for (size_t i=0; i < sizeof(touchInputs) / sizeof(touchInputs[0]); ++i) {
+    for (size_t i = 0; i < sizeof(touchInputs) / sizeof(touchInputs[0]); ++i) {
       totals[i] += touchRead(touchInputs[i].pin);
     }
     delay(5);
   }
 
-  for (size_t i=0; i < sizeof(touchInputs) / sizeof(touchInputs[0]); ++i) {
-    touchInputs[0].baseline = totals[i] / TOUCH_CALIBRATION_SAMPLES;
-    touchInputs[0].rawTouched = false;
-    touchInputs[0].stablePressed = false;
-    touchInputs[0].lastRawChange = millis();
+  for (size_t i = 0; i < sizeof(touchInputs) / sizeof(touchInputs[0]); ++i) {
+    touchInputs[i].baseline = totals[i] / TOUCH_CALIBRATION_SAMPLES;
+    touchInputs[i].rawTouched = false;
+    touchInputs[i].stablePressed = false;
+    touchInputs[i].lastRawChange = millis();
   }
 }
 
-// INPUT PROCESSING
-void updatePushButtons(uint32_t now) {
-  for (size_t i=0; i< sizeof(buttonInputs) / sizeof(buttonInputs[0]); ++i) {
-    DigitalButton &button = buttonInputs[i];
-    bool rawNow = (digitalRead(button.pin) == LOW);
-
-    if (rawNow != button.rawPressed) {
-      button.rawPressed = rawNow;
-      button.lastRawChange = now;
-    }
-
-    if ((now - button.lastRawChange) >= BUTTON_DEBOUNCE_MS && (button.stablePressed != button.rawPressed)) {
-      button.stablePressed = button.rawPressed;
-
-      if (button.stablePressed) {
-        actionPressed(button.action);
-      } else {
-        actionReleased(button.action);
-      }
-    }
+// uint32_t lastLedUpdate = 0;
+// -----------------------------------------------------------------------------
+// SK6812 STATUS INDICATORS
+// -----------------------------------------------------------------------------
+void initializeStatusLeds() {
+  statusLeds.begin();
+  statusLeds.setBrightness(LED_BRIGHTNESS);
+  statusLeds.clear();
+  // Brief startup colour test: red, green, blue, then off.
+  const uint32_t startupColors[3] = {
+    statusLeds.Color(255, 0, 0),
+    statusLeds.Color(0, 255, 0),
+    statusLeds.Color(0, 0, 255)
+  };
+  for (uint8_t i = 0; i < LED_COUNT; ++i) {
+    statusLeds.setPixelColor(i, startupColors[i]);
   }
+  statusLeds.show();
+  delay(180);
+  statusLeds.clear();
+  statusLeds.show();
 }
 
+
+
+
+// -----------------------------------------------------------------------------
+// UPDATING THINGS
+//    goes into loop
+// -----------------------------------------------------------------------------
+
+
+// -----------------------------------------------------------------------------
+// BUTTON AND TOUCH PROCESSING
+// -----------------------------------------------------------------------------
 void updateTouchButtons(uint32_t now) {
-  for (size_t i=0; i < sizeof(touchInputs) / sizeof(touchInputs[0]); ++i) {
+  for (size_t i = 0; i < sizeof(touchInputs) / sizeof(touchInputs[0]); ++i) {
     TouchButton &touch = touchInputs[i];
     uint32_t reading = touchRead(touch.pin);
 
+    // On the ESP32-S3, touchRead() values normally RISE when a pad is touched.
     uint32_t onDelta = (touch.baseline * TOUCH_ON_DELTA_PERCENT) / 100;
     uint32_t offDelta = (touch.baseline * TOUCH_OFF_DELTA_PERCENT) / 100;
     if (onDelta < TOUCH_MIN_DELTA) onDelta = TOUCH_MIN_DELTA;
     if (offDelta < TOUCH_MIN_DELTA) offDelta = TOUCH_MIN_DELTA;
 
-    uint32_t threshold = touch.baseline + (touch.stablePressed ? offDelta : onDelta);
+    uint32_t threshold = touch.baseline +
+                         (touch.stablePressed ? offDelta : onDelta);
     bool candidateTouched = (reading > threshold);
 
     if (candidateTouched != touch.rawTouched) {
@@ -225,6 +305,7 @@ void updateTouchButtons(uint32_t now) {
 // ROTARY ENCODER
 // -----------------------------------------------------------------------------
 void sendEncoderStep(int8_t step) {
+  lastControlActivityMs = millis();
   encoderValue += step * ENCODER_DIRECTION;
   if (encoderValue < 0) encoderValue = 0;
   if (encoderValue > 127) encoderValue = 127;
@@ -265,43 +346,127 @@ void updatePots(uint32_t now) {
   if ((now - lastPotUpdate) < POT_UPDATE_INTERVAL_MS) return;
   lastPotUpdate = now;
 
-  for (size_t i = 0; i < sizeof(potInputs) / sizeof(potInputs[0]); ++i) {
-    PotInput &pot = potInputs[i];
+  // for (size_t i = 0; i < sizeof(potInputs) / sizeof(potInputs[0]); ++i) {
+  PotInput &pot = potInputs[0];
 
-    // Average a few ADC samples, then apply a light low-pass filter.
-    uint32_t total = 0;
-    for (uint8_t sample = 0; sample < 4; ++sample) {
-      total += analogRead(pot.pin);
-    }
-    float raw = total / 4.0f;
-    pot.filtered = (pot.filtered * 0.75f) + (raw * 0.25f);
-
-    int value = (int)((pot.filtered * 127.0f / 4095.0f) + 0.5f);
-    if (value < 0) value = 0;
-    if (value > 127) value = 127;
-
-    if (pot.lastSent < 0 || abs(value - pot.lastSent) >= POT_SEND_DELTA) {
-      MIDI.controlChange(pot.cc, (uint8_t)value, pot.channel);
-      pot.lastSent = value;
-    }
+  // Average a few ADC samples, then apply a light low-pass filter.
+  uint32_t total = 0;
+  for (uint8_t sample = 0; sample < 4; ++sample) {
+    total += analogRead(pot.pin);
   }
+  float raw = total / 4.0f;
+
+  int value = map(raw, 0, 4095, 0, 127);
+
+  // pot.filtered = (pot.filtered * 0.75f) + (raw * 0.25f);
+
+  // int value = (int)((pot.filtered * 127.0f / 4095.0f) + 0.5f);
+  // if (value < 0) value = 0;
+  // if (value > 127) value = 127;
+
+  if (pot.lastSent < 0 || abs(value - pot.lastSent) >= POT_SEND_DELTA) {
+    MIDI.controlChange(pot.cc, (uint8_t)value, pot.channel);
+    pot.lastSent = value;
+    lastControlActivityMs = now;
+  }
+  
 }
 
+
+
+void scanSwitches() {
+    for (uint8_t i = 0; i < SWITCH_COUNT; i++) {
+        bool raw = (digitalRead(switchButtons[i].pin) == LOW);
+
+        if (raw != switchRawStates[i]) {
+            switchRawStates[i] = raw;
+            switchDebounceTimes[i] = millis();
+        }
+
+        if (raw != switchStates[i] &&
+            millis() - switchDebounceTimes[i] >= SWITCH_DEBOUNCE_MS) {
+
+            switchStates[i] = raw;
+
+            const MidiAction &action = switchButtons[i].action;
+
+            if (action.type == ACTION_CC_TOGGLE) {
+                if (raw) {
+                    switchToggleStates[i] = !switchToggleStates[i];
+
+                    MIDI.controlChange(
+                        action.number,
+                        switchToggleStates[i] ? action.value : 0,
+                        action.channel
+                    );
+                }
+            } else if (raw) {
+                actionPressed(action);
+            } else {
+                actionReleased(action);
+            }
+        }
+    }
+}
+
+void updateStatusLeds(uint32_t now) {
+  if ((now - lastLedRefreshMs) < LED_REFRESH_INTERVAL_MS) return;
+  lastLedRefreshMs = now;
+
+  bool anyShiftButtonPressed = false;
+  for (uint8_t i = 0; i < SHIFT_BUTTON_COUNT; ++i) {
+    anyShiftButtonPressed |= shiftButtons[i].stablePressed;
+  }
+
+  bool anySwitchPressed = false;
+  for (uint8_t i=0; i < SWITCH_COUNT; ++i) {
+    anySwitchPressed |= switchStates[i];
+  }
+
+  bool anyTouchPressed = false;
+  for (size_t i = 0; i < sizeof(touchInputs) / sizeof(touchInputs[0]); ++i) {
+    anyTouchPressed |= touchInputs[i].stablePressed;
+  }
+
+  // Low-intensity status colours. Change these RGB values to taste.
+  statusLeds.setPixelColor(2, anySwitchPressed
+    ? statusLeds.Color(0, 35, 90) : 0);       // Blue: shift-register buttons
+  statusLeds.setPixelColor(1, anyTouchPressed
+    ? statusLeds.Color(65, 0, 90) : 0);       // Purple: capacitive touch
+  statusLeds.setPixelColor(0, ((now - lastControlActivityMs) < LED_ACTIVITY_HOLD_MS)
+    ? statusLeds.Color(0, 90, 20) : 0);       // Green: encoder/pot activity
+  statusLeds.show();
+}
+
+
+
+// -----------------------------------------------------------------------------
+// ARDUINO SETUP / LOOP
+// -----------------------------------------------------------------------------
 void setup() {
-  initializeButtons();
+  // Serial.begin(115200);
+  initializeStatusLeds();
   initializeEncoder();
   initializePots();
+  initializeSwitches();
 
+  // Calibrate the seven touch channels with no fingers on the electrodes.
   calibrateTouchInputs();
 
+  // Arduino-ESP32's built-in USB MIDI device stack; no extra MIDI library needed.
   MIDI.begin();
   USB.begin();
+
+  // Serial.println("Wow things initialized");
+
 }
 
 void loop() {
   uint32_t now = millis();
-  updatePushButtons(now);
+
   updateEncoder();
   updatePots(now);
   updateTouchButtons(now);
+  updateStatusLeds(now);
+  scanSwitches();
 }

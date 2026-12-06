@@ -22,11 +22,15 @@ The lights on the back should also add a nice touch and some element of customiz
 
 ### Usage
 
-While I planned on using some more developed software, I made a debug setup using the usb-midi library included with the esp32's arduino library, and it made using it easy enough. I quite liked using the arduino version since I got more developer control and it was easier to understand, so the source file is available in `Code/arduino-midi-usb/`
+While I planned on using some more developed firmware, I made a debug setup using the usb-midi library included with the esp32's arduino library, and it seems to do what I need well enough. I quite liked using the arduino version since I got more developer control and it was easier to understand, so the source file that has been tried and tested is available in `Code/arduino-midi-usb/`
 
 
 ~~Use [kmk firmware](https://github.com/KMKfw/kmk_firmware/tree/main) to get a circuitpython environment for the device to use the mechanical keyboard
-MIDI configuration is dependent on the user's configuration
+MIDI configuration is dependent on the user's configuration, and I didn't really bother with trying to get it to run, but it should work since this project uses a standard waveshare esp32 s3
+
+I had accidently ordered only one sliding poteniometer so I have a build flag that uses the extra pin as a button for the rotary encoder. This can be changed by changing the `USE_GPIO4_BTN` build flag to 0 (or removing it)
+
+- Because of this, I was thinking of using that extra pin as a data pin for a shift register, and the code for that is found in `Code/arduino-midi-usb-74ls165/`, but I don't intend on updating it any further.
 
 ### 3D Casing
 Included in the `\3dModels\` directory are another two directories, one (`\editable\`) with the original editable kicad file for the enclosure. The other (`\printable\`) is where print ready 3mf files for the case are provided
@@ -34,7 +38,7 @@ Included in the `\3dModels\` directory are another two directories, one (`\edita
 (with intended setup, found in `\3dModels\printable\`)
 <img width="833" height="500" alt="Screenshot 2026-10-25 184453" src="https://github.com/user-attachments/assets/af30f714-0aff-44b3-af97-6220086148f7" />
 
-I had ordered the wrong sized parts while building so I have adjusted the 3d model to fit my casing... It does have some adjustments to make it slightly nicer, such as 'mounting' holes where the potentiometer wouldv'e been to make it more secure, and a fileted top case, but otherwise it is much the same to the ideal setup.
+I had ordered the wrong sized parts while building so I have adjusted the 3d model to fit my casing... It does have some adjustments to make it slightly nicer, such as 'mounting' holes where the potentiometer wouldv'e been to make it more secure, and a filleted top case, but otherwise it is much the same to the ideal setup seen above.
 
 (with mistake, found in `\3dModels\printable\misorder-version`)
 
@@ -48,13 +52,14 @@ I had ordered the wrong sized parts while building so I have adjusted the 3d mod
 
 
 
-The lid is meant to be easily sit on top with ample (hopefully) clearance for basic dust protection when not in use. It can be opened by holding on to the grip on the bottom and the space for the usb port and pulling apart.
-To give grip I would also recommend sticking some rubber padding on the bottom so the device can sit on a desk with needing to be secured with another hand or something.
+The lid is meant to be easily sit on top with ample (hopefully) clearance. I'm using it just for basic dust protection when the project is not in use and sitting in the open. It can be opened by holding on to the grip on the bottom and the space for the usb port and pulling apart. If the clearance isn't great it should be easy enough to sand/grind down the edges until it gives a good seal.
+To give grip I would also recommend sticking some rubber padding on the bottom so the device can sit on a desk with needing to be held with another hand or something whenever you have to use the potentiometer.
 
 
 ### Schematic
 <img width="1028" height="599" alt="Screenshot 2026-12-01 221209" src="https://github.com/user-attachments/assets/565a2f12-b8b3-410e-915e-fccc523032d8" />
 * I bought the incorrect size pot so only 1 fits on the pcb. That's why the sliding pot is removed as seen above, and only one is used in the arduino code. (The spot intended for RV2 went to Switch 4 > the rotary encoder button)
+<br>
 * I had planned on potentially adding a PISO shift register for more switches, but decided against it. That is why it is removed in the above
 
 ### PCB
@@ -73,17 +78,17 @@ To give grip I would also recommend sticking some rubber padding on the bottom s
 | SW1-SW3 | 3 | Kailh Choc Low-Profile Switches | 7.95 | Nice mechanical keys| [Aliexpress](https://www.aliexpress.com/item/1005006120461718.html)                                      |
 | SW4     | 1 | EC11 Rotary Encoder | 1.75 | knob             | [Aliexpress](https://www.aliexpress.com/item/1005007644083514.html) -- I Possess                                                      |
 | U1      | 1 | Waveshare ESP32-S3-Zero         | 7.61 |  Small form factor esp32, and is natively supported by KMK | [Aliexpress](https://www.aliexpress.com/item/1005012733231291.html) |
-PCB | 1 |  | 4.00 | JLCPCB | [JLCPCB](https://jlcpcb.com/) 
+PCB | 5 |  | 4.00 | JLCPCB | [JLCPCB](https://jlcpcb.com/) 
 Total Components | $26.65 | | | | |
 
-* I only bought one of the incorrect size so the build photos will show a slightly different model, and only one sliding pot is used in the arduino code, the other is used as a switch for the rotary encoder
+*I only bought one of the incorrect size so the build photos will show a slightly different model, and only one sliding pot is used in the arduino code, the other is used as a switch for the rotary encoder
 
 ### References
 Based on the tutorial created by [KaiPerira](https://github.com/KaiPereira/midi-keypad)
 
-Includes the [kmk firmware](https://github.com/KMKfw/kmk_firmware/tree/main) repository
+Includes the [kmk firmware](https://github.com/KMKfw/kmk_firmware/tree/main) repository (though its unused)
 
 
 #### Ai Declaration
 Test circuitPython code was created by chatGPT,
-The usbMIDI arduino sketch
+The usbMIDI arduino sketch since I've never used that library before
