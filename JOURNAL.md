@@ -10,7 +10,7 @@
 
 | Week | Tier | Hours logged | Entries |
 | --- | --- | --- | --- |
-| Week 3 | Tier 1 | 6.75h | 5 |
+| Week 3 | Tier 1 | 7.25h | 5 |
 
 ## Contents
 
@@ -78,9 +78,14 @@ I also added the KMK firmware into the code, with a test script created by chatg
 
 ### 2026-12-05: I spent more time on organizing everything that I had, since I had 2 separate arduino projects and the kmk firmware, I clarified what was used and the purpose of each in the readme, and made sure the
 
-**0.68h**
+**1.18h**
 
 I spent more time on organizing everything that I had, since I had 2 separate arduino projects and the kmk firmware, I clarified what was used and the purpose of each in the readme, and made sure the differences in the arduino projects were actually distinct and represented what was inside, since there was some overlap in one over the other.
+
+
+I didn't have this included in the timelapses, but I made some changes to the enclosure model to account for my ordering a wrong component, and added space for the usb c plug, and made the top of the lid a bit larger  so it shouldn't have any clearance issues hopefully.
+
+![Screenshot 2026-12-05 134332](https://halflife.hackclub-assets.com/sessions/Xt10ZK7FTi1vKiU37U67a1QQj2rKZWIn/d78ea60b7f7b7c28d3459592fccb23595f6aa89faa6a84297b6ddd28c87c45e7.png)
 
 [Timelapse](https://lookout.hackclub.com/api/media/da8f25d0-5f83-41b2-b317-14082d69a54e/video.mp4)
 
