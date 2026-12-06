@@ -10,7 +10,7 @@
 
 | Week | Tier | Hours logged | Entries |
 | --- | --- | --- | --- |
-| Week 3 | Tier 1 | 6.6h | 5 |
+| Week 3 | Tier 1 | 6.75h | 5 |
 
 ## Contents
 
@@ -78,8 +78,10 @@ I also added the KMK firmware into the code, with a test script created by chatg
 
 ### 2026-12-05: I spent more time on organizing everything that I had, since I had 2 separate arduino projects and the kmk firmware, I clarified what was used and the purpose of each in the readme, and made sure the
 
-**0.53h**
+**0.68h**
 
 I spent more time on organizing everything that I had, since I had 2 separate arduino projects and the kmk firmware, I clarified what was used and the purpose of each in the readme, and made sure the differences in the arduino projects were actually distinct and represented what was inside, since there was some overlap in one over the other.
 
 [Timelapse](https://lookout.hackclub.com/api/media/da8f25d0-5f83-41b2-b317-14082d69a54e/video.mp4)
+
+[Timelapse](https://lookout.hackclub.com/api/media/dcd4ccf6-fc74-4dc1-a251-a9d9a2071efd/video.mp4)
