@@ -90,5 +90,5 @@ Includes the [kmk firmware](https://github.com/KMKfw/kmk_firmware/tree/main) rep
 
 
 #### Ai Declaration
-Test circuitPython code was created by chatGPT,
-The usbMIDI arduino sketch since I've never used that library before
+- Test circuitPython code was created by chatGPT
+- Used an LLM for the arduino sketch to figure out how to use the usbMIDI library since I've never used that library before
