@@ -35,12 +35,12 @@ I had accidently ordered only one sliding poteniometer so I have a build flag th
 ### 3D Casing
 Included in the `\3dModels\` directory are another two directories, one (`\editable\`) with the original editable kicad file for the enclosure. The other (`\printable\`) is where print ready 3mf files for the case are provided
 
-(with intended setup, found in `\3dModels\printable\`)
+#### (with intended setup, found in `\3dModels\printable\`)
 <img width="833" height="500" alt="Screenshot 2026-10-25 184453" src="https://github.com/user-attachments/assets/af30f714-0aff-44b3-af97-6220086148f7" />
 
 I had ordered the wrong sized parts while building so I have adjusted the 3d model to fit my casing... It does have some adjustments to make it slightly nicer, such as 'mounting' holes where the potentiometer wouldv'e been to make it more secure, and a filleted top case, but otherwise it is much the same to the ideal setup seen above.
 
-(with mistake, found in `\3dModels\printable\misorder-version`)
+#### (with mistake, found in `\3dModels\printable\misorder-version`)
 
 <img width="1274" height="715" alt="Screenshot 2026-12-05 134249" src="https://github.com/user-attachments/assets/00557679-775f-47b0-95b8-d5fb2afbb148" />
 
