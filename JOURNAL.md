@@ -10,7 +10,7 @@
 
 | Week | Tier | Hours logged | Entries |
 | --- | --- | --- | --- |
-| Week 3 | Tier 1 | 11.21h | 6 |
+| Week 3 | Tier 1 | 10.71h | 6 |
 
 ## Contents
 
@@ -96,7 +96,7 @@ I didn't have this included in the timelapses, but I made some changes to the en
 
 ### 2026-12-08: I realized that I got the wrong model of potentiometer, with it being much longer than the one that was designed for the pcb, so only one can fit. But I think it is ok since the data and ground pins c
 
-**2h**
+**1.5h**
 
 I realized that I got the wrong model of potentiometer, with it being much longer than the one that was designed for the pcb, so only one can fit. But I think it is ok since the data and ground pins can still get in if oriented right, and the extra data pin means I might go ahead with using something else for extra inputs.
 
