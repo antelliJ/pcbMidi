@@ -133,4 +133,5 @@ Although the issue that resonates is why the midi device sent that 'chord' an oc
 I will also need to see why the poteniometer seems to keep appearing to update when nothing is going on, perhaps there is a loose connection between one of the ground pins, or maybe there is interferance from the shielding, but it is a bit odd.
 
 For now I wait for the enclosure's 3d print to see how well it fits together and will need to work on cleaning it up. 
-I am also thinking of expanding the software some more so it might not just act as a midi controller but maybe also a keyboard if the flash size permits.
+Currently the leds light up based on the type of input (left for switch, middle for touch, right for pot/encoder). I want to update the firmware so that pressing the mechanical switches illuminates the respective led under it for a bit of added feedback. I don't think it'll be too in the way since the small form factor means it is a bit of a hassle to press the different types of inputs at the same time anyway.
+I am also thinking of expanding the software some more so it might not just act as a midi controller but maybe also a keyboard if the flash size permits. Then I can use the keys for a rhythm game or something.
